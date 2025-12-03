@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>珠城:宿曜占星術師 | あなたの宿、占います</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- アイコン用（Font Awesome） -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- CSS変数定義 --- */
+        :root {
+            --color-base: #0b1026; /* ミッドナイトブルー */
+            --color-main: #c5a059; /* ゴールド */
+            --color-accent: #6a4c9c; /* ミスティックパープル */
+            --color-text: #f0f0f0;
+            --font-jp: 'Shippori Mincho', serif;
+            --font-en: 'Cinzel', serif;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        /* --- 基本設定 --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--color-base);
+            color: var(--color-text);
+            font-family: var(--font-jp);
+            overflow-x: hidden;
+            line-height: 1.8;
+        }
+
+        h1, h2, h3 {
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            color: var(--color-main);
+        }
+
+        a { text-decoration: none; color: inherit; }
+
+        /* --- パーティクル背景 --- */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- 共通クラス --- */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .btn-gold {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #b88a44 0%, #e6c885 50%, #b88a44 100%);
+            color: #000;
+            font-family: var(--font-en);
+            font-weight: 700;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(197, 160, 89, 0.5);
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(197, 160, 89, 0.8);
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 3rem;
+            font-family: var(--font-jp);
+            border-bottom: 1px solid var(--color-accent);
+            display: inline-block;
+            padding-bottom: 10px;
+        }
+
+        .center-wrapper { text-align: center; }
+
+        /* --- ヘッダー --- */
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: 70px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            box-sizing: border-box;
+            background: rgba(11, 16, 38, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-family: var(--font-jp);
+            font-weight: bold;
+            color: var(--color-main);
+            letter-spacing: 0.2em;
+        }
+
+        .menu-trigger {
+            cursor: pointer;
+            width: 30px;
+            height: 20px;
+            position: relative;
+        }
+
+        .menu-trigger span {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background-color: var(--color-main);
+            transition: all 0.4s;
+        }
+        .menu-trigger span:nth-of-type(1) { top: 0; }
+        .menu-trigger span:nth-of-type(2) { top: 9px; }
+        .menu-trigger span:nth-of-type(3) { bottom: 0; }
+
+        /* --- 格納タブ（モーダル） --- */
+        #hidden-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(11, 16, 38, 0.98);
+            z-index: 999;
+            transform: translateX(-100%);
+            transition: transform 0.5s ease;
+            overflow-y: auto;
+            padding: 80px 20px 40px;
+            box-sizing: border-box;
+        }
+
+        #hidden-menu.active {
+            transform: translateX(0);
+        }
+
+        .menu-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .details-list details {
+            margin-bottom: 15px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+        }
+
+        .details-list summary {
+            padding: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            color: var(--color-main);
+            list-style: none;
+            position: relative;
+        }
+        .details-list summary::after {
+            content: '+';
+            position: absolute;
+            right: 20px;
+            transition: transform 0.3s;
+        }
+        .details-list details[open] summary::after {
+            transform: rotate(45deg);
+        }
+        .details-list p {
+            padding: 15px;
+            margin: 0;
+            border-top: 1px solid var(--glass-border);
+            font-size: 0.95rem;
+            color: #ccc;
+        }
+
+        /* --- メインビジュアル (Hero) --- */
+        .hero {
+            height: 100vh;
+            width: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background-image: url('hero-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(11, 16, 38, 0.4);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hero-copy-vertical {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-size: 2.5rem;
+            font-weight: 600;
+            letter-spacing: 0.5em;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(197, 160, 89, 0.8);
+            margin-bottom: 40px;
+            height: 60vh;
+        }
+
+        .hero-sub {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+            margin-top: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 4px;
+        }
+
+        /* --- 今日の運勢 --- */
+        .fortune-section {
+            padding: 80px 0;
+            position: relative;
+        }
+
+        .fortune-input-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            transition: opacity 0.5s;
+        }
+
+        select {
+            padding: 12px 20px;
+            font-size: 1rem;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid var(--color-main);
+            border-radius: 8px;
+            width: 100%;
+            max-width: 300px;
+        }
+        select option { background: var(--color-base); }
+
+        #fortune-output {
+            margin-top: 0;
+            display: none;
+            text-align: center;
+            animation: fadeIn 1s ease;
+        }
+
+        #fortune-rank {
+            font-size: 3rem;
+            color: var(--color-main);
+            text-shadow: 0 0 15px rgba(197, 160, 89, 0.6);
+            margin-bottom: 20px;
+        }
+
+        #fortune-text {
+            font-size: 1.4rem;
+            line-height: 1.8;
+            margin-bottom: 40px;
+        }
+
+        /* シェアボタン群 */
+        .share-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .btn-share {
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-family: sans-serif;
+            font-size: 0.9rem;
+        }
+        .btn-share:hover { transform: translateY(-2px); }
+
+        .btn-x { background-color: #000; border: 1px solid #333; }
+        .btn-insta { 
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); 
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 代表あいさつ --- */
+        .greeting-section {
+            padding: 80px 0;
+        }
+        .greeting-layout {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+        .greeting-img {
+            flex: 1;
+            max-width: 400px;
+            display: flex;
+            justify-content: center;
+        }
+        .greeting-img img {
+            width: 100%;
+            max-width: 350px;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            object-position: 75% 20%; 
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(197, 160, 89, 0.3);
+            border: 1px solid var(--color-main);
+        }
+        .greeting-text {
+            flex: 1;
+        }
+        .greeting-text h3 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+        }
+
+        /* --- サービス紹介 --- */
+        .services-section {
+            padding: 80px 0;
+            background: linear-gradient(to bottom, var(--color-base), #1a1635);
+        }
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+        .service-card {
+            text-align: center;
+            transition: transform 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .service-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--color-main);
+        }
+        .service-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: var(--color-main);
+        }
+        .service-card h4 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        .service-card p {
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            color: #ccc;
+        }
+
+        /* --- お問い合わせ --- */
+        .contact-section {
+            padding: 80px 0;
+        }
+        .contact-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        input, textarea {
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: #fff;
+            font-family: var(--font-jp);
+        }
+        textarea { height: 150px; resize: none; }
+        .note {
+            font-size: 0.8rem;
+            color: var(--color-main);
+            text-align: center;
+        }
+
+        /* --- フッター --- */
+        footer {
+            padding: 30px;
+            text-align: center;
+            border-top: 1px solid var(--glass-border);
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        /* --- レスポンシブ --- */
+        @media (max-width: 768px) {
+            .hero-copy-vertical { font-size: 1.8rem; height: 50vh; }
+            .greeting-layout { flex-direction: column; }
+            .service-grid { grid-template-columns: 1fr; }
+            .header-btn { display: none; }
+            #fortune-rank { font-size: 2.5rem; }
+            #fortune-text { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- パーティクル背景 -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- モーダルメニュー（宿曜解説・完全版） -->
+    <div id="hidden-menu">
+        <div class="menu-content">
+            <div style="text-align:right; margin-bottom:20px;">
+                <span class="menu-trigger active" onclick="toggleMenu()" style="color:#fff; font-size:2rem;">×</span>
+            </div>
+            
+            <h2 class="section-title">宿曜占星術とは</h2>
+            <p style="margin-bottom: 40px;">
+                宿曜占星術（すくようせんせいじゅつ）は、インド占星術を起源とし、弘法大師空海によって日本にもたらされた密教占星術です。月の運行に基づき、あなたの本質と人間関係の相性を導き出します。
+            </p>
+
+            <h2 class="section-title">27宿の解説</h2>
+            <div class="details-list">
+                <!-- 東方七宿 -->
+                <details><summary>角宿（かくしゅく）</summary><p>社交的で華やか、芸術的な才能に恵まれた人気者。純粋すぎて騙されやすい一面も。</p></details>
+                <details><summary>亢宿（こうしゅく）</summary><p>真っ直ぐな正義感を持つリーダータイプ。信念を曲げない強さは、時に頑固さともなる。</p></details>
+                <details><summary>氐宿（ていしゅく）</summary><p>強い運気と実行力を持つ。自由を愛し、独自の世界観で周囲を魅了する大器。</p></details>
+                <details><summary>房宿（ぼうしゅく）</summary><p>高貴な気品と財運に恵まれたエリートの星。洞察力が鋭く、人の心を見抜く。</p></details>
+                <details><summary>心宿（しんしゅく）</summary><p>愛嬌があり周囲から愛されるが、心の内には孤独と複雑な二面性を秘める。</p></details>
+                <details><summary>尾宿（びしゅく）</summary><p>職人気質で粘り強い努力家。一度決めたことは最後までやり遂げる集中力の持ち主。</p></details>
+                <details><summary>箕宿（きしゅく）</summary><p>カラッとした陽気さと、恐れを知らない行動力を持つ。商売センスに長けた自由人。</p></details>
+
+                <!-- 北方七宿 -->
+                <details><summary>斗宿（としゅく）</summary><p>カリスマ性と高い精神性を持つ。強運に守られ、自然と高い地位に就くことが多い。</p></details>
+                <details><summary>女宿（じょしゅく）</summary><p>秩序と礼節を重んじる理論派。陰の努力を惜しまず、着実に実力をつける。</p></details>
+                <details><summary>虚宿（きょしゅく）</summary><p>独特の感性と直感力を持つ。現実離れした精神世界に強く、波乱万丈な人生を歩むことも。</p></details>
+                <details><summary>危宿（きしゅく）</summary><p>好奇心旺盛で流行に敏感。変化を恐れず新しいことに挑戦する、永遠の若者。</p></details>
+                <details><summary>室宿（しつしゅく）</summary><p>エネルギッシュで豪快。自信家で実力もあり、我が道を行くことで成功をつかむ。</p></details>
+                <details><summary>壁宿（へきしゅく）</summary><p>控えめで世話好き、癒やしの存在。芸術や学問を愛し、陰から人を支える力がある。</p></details>
+
+                <!-- 西方七宿 -->
+                <details><summary>奎宿（けいしゅく）</summary><p>清廉潔白で育ちの良さを感じさせる。精神性が高く、ロマンチストな理想主義者。</p></details>
+                <details><summary>婁宿（ろうしゅく）</summary><p>多芸多才で器用、コミュニケーション能力が高い。批判精神も旺盛だが憎まれない。</p></details>
+                <details><summary>胃宿（いしゅく）</summary><p>独立独歩のチャレンジャー。激しい気性を秘め、困難な状況ほど燃え上がる強さを持つ。</p></details>
+                <details><summary>昴宿（ぼうしゅく）</summary><p>優雅で品格があり、目上の引き立てを受ける。名誉や学問を好み、美意識が高い。</p></details>
+                <details><summary>畢宿（ひっしゅく）</summary><p>穏やかでマイペース、庶民的な魅力がある。一度手にしたものは離さない堅実派。</p></details>
+                <details><summary>觜宿（ししゅく）</summary><p>知的で弁が立ち、交渉能力に長ける。礼儀正しいが、計算高い一面も持つ知恵者。</p></details>
+                <details><summary>参宿（さんしゅく）</summary><p>明るく大胆、改革心に溢れる。毒舌だが根は正直で、新しい時代を切り開くパワーがある。</p></details>
+
+                <!-- 南方七宿 -->
+                <details><summary>井宿（せいしゅく）</summary><p>理性的で几帳面、実務能力が高い。感情に流されず、冷静に物事を判断する管理者タイプ。</p></details>
+                <details><summary>鬼宿（きしゅく）</summary><p>直感力に優れ、不思議な愛嬌がある。束縛を嫌い、自由な発想で幸運を引き寄せる。</p></details>
+                <details><summary>柳宿（りゅうしゅく）</summary><p>頭の回転が速く、情熱的。気性が激しいが、身内には深い愛情を注ぐ親分肌。</p></details>
+                <details><summary>星宿（せいしゅく）</summary><p>独自の美学を持つ個性派。働き者で実直、地道な努力で不動の地位を築く。</p></details>
+                <details><summary>張宿（ちょうしゅく）</summary><p>華やかでドラマチックな人生を好む。プロデュース能力に長け、中心人物として輝く。</p></details>
+                <details><summary>翼宿（よくしゅく）</summary><p>完璧主義で責任感が強い。海外や遠方との縁があり、広い世界で羽ばたく実力者。</p></details>
+                <details><summary>軫宿（しんしゅく）</summary><p>柔軟性があり、人当たりが良い。内面はデリケートで完全主義、静かに真理を探究する。</p></details>
+            </div>
+        </div>
+    </div>
+
+    <!-- ヘッダー -->
+    <header>
+        <div class="menu-trigger" onclick="toggleMenu()">
+            <span></span><span></span><span></span>
+        </div>
+        <div class="logo">珠城:宿曜占星術師</div>
+        <a href="#services" class="btn-gold header-btn" style="padding: 8px 20px; font-size: 0.9rem;">鑑定を申し込む</a>
+    </header>
+
+    <!-- メインビジュアル -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1 class="hero-copy-vertical">あなたの宿に適した<br>ルートを示し、<br>成功に導きます</h1>
+            <p class="hero-sub">古の叡智、宿曜が照らすあなたの運命。<br>珠城がその扉を開きます。</p>
+        </div>
+    </section>
+
+    <!-- 無料占い -->
+    <section class="container fortune-section">
+        <div class="glass-card center-wrapper">
+            <h2 class="section-title">星の導き・今日の運勢</h2>
+            
+            <div id="fortune-input-area" class="fortune-input-area">
+                <select id="zodiac">
+                    <option value="">あなたの星座を選んでください</option>
+                    <option value="aries">牡羊座</option>
+                    <option value="taurus">牡牛座</option>
+                    <option value="gemini">双子座</option>
+                    <option value="cancer">蟹座</option>
+                    <option value="leo">獅子座</option>
+                    <option value="virgo">乙女座</option>
+                    <option value="libra">天秤座</option>
+                    <option value="scorpio">蠍座</option>
+                    <option value="sagittarius">射手座</option>
+                    <option value="capricorn">山羊座</option>
+                    <option value="aquarius">水瓶座</option>
+                    <option value="pisces">魚座</option>
+                </select>
+                <button class="btn-gold" onclick="drawFortune()">運勢を占う</button>
+            </div>
+
+            <div id="fortune-output">
+                <h3 id="fortune-rank"></h3>
+                <p id="fortune-text"></p>
+                
+                <div class="share-buttons">
+                    <button class="btn-share btn-x" onclick="shareX()">
+                        <i class="fa-brands fa-x-twitter"></i> Post to X
+                    </button>
+                    <button class="btn-share btn-insta" onclick="shareInsta()">
+                        <i class="fa-brands fa-instagram"></i> Copy & Open
+                    </button>
+                </div>
+                <div style="margin-top:20px;">
+                    <button onclick="resetFortune()" style="background:none; border:none; color:#888; text-decoration:underline; cursor:pointer;">もう一度占う</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 代表あいさつ -->
+    <section class="container greeting-section">
+        <div class="glass-card">
+            <div class="greeting-layout">
+                <div class="greeting-img">
+                    <img src="image_d.jpg" alt="宿曜占星術師 珠城">
+                </div>
+                <div class="greeting-text">
+                    <h3 class="section-title" style="text-align: left; display: block;">宿命を知り、自在に生きる</h3>
+                    <p>
+                        初めまして、宿曜占星術師の珠城（たまき）です。<br><br>
+                        私たちは生まれた瞬間に、月が宿る場所によって「宿（しゅく）」を授かります。それは変えられない運命ではなく、あなたが最高に輝くための「地図」です。<br><br>
+                        迷いの中にいるあなたへ。私が月の叡智を用いて、絡まった糸を解きほぐし、本来進むべき成功のルートへご案内いたします。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- サービス紹介 -->
+    <section id="services" class="services-section">
+        <div class="container">
+            <div class="center-wrapper">
+                <h2 class="section-title">珠城の特別鑑定</h2>
+            </div>
+            <div class="service-grid">
+                <div class="glass-card service-card">
+                    <div class="service-icon">🌙❤</div>
+                    <h4>相性・相手の気持ち鑑定</h4>
+                    <p>あの人の本音は？二人の宿縁を紐解きます。</p>
+                    <a href="https://coconala.com/services/3967751?ref_kind=search&ref_no=1&service_order=1&service_order_with_pr=1&service_order_only_pr=null" target="_blank" class="btn-gold">鑑定を受ける</a>
+                </div>
+                <div class="glass-card service-card">
+                    <div class="service-icon">☀🏔</div>
+                    <h4>仕事・適職・成功ルート</h4>
+                    <p>転職、起業、キャリア。成功への最短ルートを提示。</p>
+                    <a href="https://coconala.com/services/3967782?ref_kind=search&ref_no=2&service_order=2&service_order_with_pr=2&service_order_only_pr=null" target="_blank" class="btn-gold">鑑定を受ける</a>
+                </div>
+                <div class="glass-card service-card">
+                    <div class="service-icon">📜🧭</div>
+                    <h4>総合運命・人生の地図</h4>
+                    <p>あなたの今世の課題と、訪れる幸運期を完全網羅。</p>
+                    <a href="https://coconala.com/services/3967767?ref_kind=search&ref_no=3&service_order=3&service_order_with_pr=3&service_order_only_pr=null" target="_blank" class="btn-gold">鑑定を受ける</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- お問い合わせ -->
+    <section class="container contact-section">
+        <div class="glass-card">
+            <h2 class="section-title" style="display:block;">お問い合わせ</h2>
+            <form class="contact-form" action="mailto:info@tamakiuranashi.shop" method="post" enctype="text/plain">
+                <input type="text" name="name" placeholder="お名前" required>
+                <input type="text" name="email" placeholder="メールアドレス（記載のみ）" required>
+                <input type="text" name="subject" placeholder="件名" required>
+                <textarea name="body" placeholder="お問い合わせ内容" required></textarea>
+                <p class="note">※送信ボタンを押すとメールソフトが起動します。<br>鑑定依頼はココナラよりお願いいたします。</p>
+                <button type="submit" class="btn-gold" style="align-self: center;">メールソフトを起動して送信</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- フッター -->
+    <footer>
+        <p>&copy; 2024 Tamaki Sukuyo Astrology. All Rights Reserved.</p>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // --- パーティクル背景 ---
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+        const particleCount = 70;
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2;
+                this.speedX = (Math.random() - 0.5) * 0.2;
+                this.speedY = (Math.random() - 0.5) * 0.2;
+                this.opacity = Math.random() * 0.5 + 0.1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.fillStyle = `rgba(197, 160, 89, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < particleCount; i++) particles.push(new Particle());
+        }
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initParticles();
+        });
+        initParticles();
+        animateParticles();
+
+        // --- メニュー ---
+        function toggleMenu() {
+            document.getElementById('hidden-menu').classList.toggle('active');
+        }
+
+        // --- 占いロジック ---
+        const ranks = ["大吉", "中吉", "吉", "小吉", "末吉", "凶"];
+        const messages = [
+            "天が味方しています。迷わず進めば、想像以上の成果が得られるでしょう。",
+            "人との縁が深まる日。懐かしい友人に連絡を取ると吉。",
+            "足元を固める時。焦らず準備すれば道は開けます。",
+            "直感が冴え渡る日。ふと思いついたアイデアはメモしておきましょう。",
+            "少し疲れが出やすい時。温かい飲み物でリラックスを。",
+            "予期せぬ幸運が舞い込む予感。新しい道を選んでみて。",
+            "過去の努力が報われる瞬間が近づいています。",
+            "言葉選びに注意が必要。今日は聞き役に徹するのが賢明です。"
+        ];
+
+        let currentResult = { rank: "", text: "" };
+
+        function drawFortune() {
+            const zodiac = document.getElementById('zodiac').value;
+            if (!zodiac) {
+                alert("星座を選択してください");
+                return;
+            }
+
+            const r = ranks[Math.floor(Math.random() * ranks.length)];
+            const m = messages[Math.floor(Math.random() * messages.length)];
+            currentResult = { rank: r, text: m };
+
+            const inputArea = document.getElementById('fortune-input-area');
+            const outputArea = document.getElementById('fortune-output');
+            const rankEl = document.getElementById('fortune-rank');
+            const textEl = document.getElementById('fortune-text');
+
+            inputArea.style.display = 'none';
+            rankEl.innerText = `【${r}】`;
+            textEl.innerText = m;
+            outputArea.style.display = 'block';
+        }
+
+        function resetFortune() {
+            document.getElementById('fortune-output').style.display = 'none';
+            document.getElementById('fortune-input-area').style.display = 'flex';
+        }
+
+        // --- シェア機能 ---
+        function shareX() {
+            const text = `私の今日の運勢は【${currentResult.rank}】でした！\n\n「${currentResult.text}」\n\n珠城:宿曜占星術師 #占い #今日の運勢 #宿曜占星術`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function shareInsta() {
+            const text = `今日の運勢は${currentResult.rank}でした！\n${currentResult.text}\n#珠城宿曜占星術`;
+            navigator.clipboard.writeText(text).then(() => {
+                alert("結果の文章をコピーしました。\nInstagramを開きますので、ストーリー等に貼り付けてください。");
+                window.open('https://www.instagram.com/', '_blank');
+            }).catch(err => {
+                window.open('https://www.instagram.com/', '_blank');
+            });
+        }
+    </script>
+</body>
+</html>
